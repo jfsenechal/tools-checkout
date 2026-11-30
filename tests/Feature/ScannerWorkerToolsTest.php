@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\StatusToolEnum;
 use App\Models\Category;
 use App\Models\Checkout;
+use App\Models\Tag;
 use App\Models\Tool;
 use App\Models\Worker;
 
@@ -125,4 +126,38 @@ it('returns 404 for inactive worker QR scan', function () {
 
     $response->assertStatus(404)
         ->assertJsonPath('success', false);
+});
+
+it('includes the tag in the workers listing', function () {
+    $tag = Tag::create(['name' => 'Maintenance']);
+
+    Worker::create([
+        'first_name' => 'Alice',
+        'last_name' => 'Smith',
+        'email' => 'alice@example.com',
+        'status' => 'active',
+        'tag_id' => $tag->id,
+    ]);
+
+    $response = $this->getJson('/api/scanner/workers');
+
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.0.tag.id', $tag->id)
+        ->assertJsonPath('data.0.tag.name', 'Maintenance');
+});
+
+it('returns a null tag for workers without one', function () {
+    Worker::create([
+        'first_name' => 'Carol',
+        'last_name' => 'Jones',
+        'email' => 'carol@example.com',
+        'status' => 'active',
+    ]);
+
+    $response = $this->getJson('/api/scanner/workers');
+
+    $response->assertOk()
+        ->assertJsonPath('success', true)
+        ->assertJsonPath('data.0.tag', null);
 });

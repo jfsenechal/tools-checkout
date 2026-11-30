@@ -169,6 +169,7 @@ final class ScannerController extends Controller
         $search = $request->get('search', '');
 
         $workers = Worker::query()
+            ->with('tag:id,name')
             ->when($search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('first_name', 'like', "%{$search}%")
@@ -178,7 +179,7 @@ final class ScannerController extends Controller
             })
             ->orderBy('last_name')
             ->limit(50)
-            ->get(['id', 'first_name', 'last_name', 'email']);
+            ->get(['id', 'first_name', 'last_name', 'email', 'tag_id']);
 
         return response()->json([
             'success' => true,
